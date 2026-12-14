@@ -62,7 +62,13 @@ dotnet build Mediatheka.sln -c Release
 dotnet run --file scripts/test-configuration.cs -c Release
 ```
 
-GitHub Actions runs the checks on pull requests and pushes to `main`. To publish a tested revision, run **Release** on `main`. Each release uses a UTC tag `vYYYY.MM.DD.N` and Jellyfin version `1.6.Q.R`, where `Q` and `R` are the quotient and remainder of workflow run number `N` divided by 65535. The catalog branch contains only the generated manifest.
+GitHub Actions runs the checks on pull requests and pushes to `main`. To publish a tested revision, run **Release** on `main`. Each release uses a UTC tag `vYYYY.MM.DD.N` and Jellyfin version `1.6.Q.R`, where `Q` and `R` are the quotient and remainder of workflow run number `N` divided by 65535. The release workflow verifies both downloads and records their SHA-256 checksums in its summary.
+
+### Publish the catalog
+
+After **Release** succeeds, download its ZIP and manifest. Check both SHA-256 values against the run summary and verify that the manifest points to the new ZIP, uses its MD5 checksum and has a higher Jellyfin version than the current catalog. Check the release tag against the tested commit.
+
+From a local checkout of `jellyfin-catalog`, replace only `manifest.json` with that verified file. Sign the commit with `git commit -S` and push it to `jellyfin-catalog`. Verify that GitHub shows a valid signature and the public catalog URL serves the same bytes. Keep the signing key local.
 
 ## Licence and attribution
 

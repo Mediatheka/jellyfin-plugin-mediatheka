@@ -79,16 +79,11 @@ jobs:
           gh release create "$TAG" "$asset" manifest.json --target "$GITHUB_SHA" --title "Mediatheka for Jellyfin $TAG" --generate-notes
           curl --retry 5 --retry-all-errors -fsSL "$url" -o delivered.zip
           echo "$CHECKSUM  delivered.zip" | sha256sum --check
-          git_api="repos/$GH_REPO/git"
-          ref=heads/jellyfin-catalog
-          parent=$(gh api "$git_api/matching-refs/$ref" --jq '.[] | select(.ref == "refs/heads/jellyfin-catalog") | .object.sha')
-          tree=$(jq -n --rawfile data manifest.json '{tree:[{path:"manifest.json",mode:"100644",type:"blob",content:$data}]}' |
-            gh api "$git_api/trees" --input - --jq .sha)
-          commit=$(jq -n --arg tree "$tree" --arg parent "$parent" --arg tag "$TAG" \
-            '{tree:$tree,message:("publish catalog for " + $tag),parents:([$parent] | map(select(length>0)))}' |
-            gh api "$git_api/commits" --input - --jq .sha)
-          if [[ -z $parent ]]; then
-            gh api "$git_api/refs" -f ref="refs/$ref" -f sha="$commit" --silent
-          else
-            gh api -X PATCH "$git_api/refs/$ref" -f sha="$commit" -F force=false --silent
-          fi
+          curl --retry 5 --retry-all-errors -fsSL "${url%/*}/manifest.json" -o delivered.json
+          echo "$CATALOG  delivered.json" | sha256sum --check
+          {
+            echo "Verified release $TAG at $GITHUB_SHA"
+            echo "Package SHA-256 $CHECKSUM"
+            echo "Manifest SHA-256 $CATALOG"
+            echo "Publish the verified manifest from a signed maintainer checkout."
+          } >> "$GITHUB_STEP_SUMMARY"
