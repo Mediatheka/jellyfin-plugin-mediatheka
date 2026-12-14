@@ -32,13 +32,13 @@ Use an `https://` server URL. A URL without a scheme is treated as `http://`, wh
 
 ## Update
 
-If you used the previous YouTube Archivar catalog, replace its URL with the one above before updating. The plugin keeps the same ID and assembly name to preserve settings. Jellyfin offers new versions from the same repository URL. Install them and restart Jellyfin. Saved settings carry over, including a server URL and API token that earlier releases saved under former names. Saving the settings page writes them under the current names.
+Jellyfin offers new versions through the catalog. Install the update and restart Jellyfin. Your saved settings carry over.
 
 ## Uninstall and rollback
 
 To uninstall, open Dashboard → Plugins → Mediatheka, choose Uninstall and restart Jellyfin.
 
-The catalog lists only the newest version. To be able to roll back, back up the plugin's folder and configuration and keep the previous release's `jellyfin-plugin-mediatheka.zip` before you update. To roll back, stop Jellyfin and restore the previous plugin and configuration. Releases of the predecessor plugin from before it became metadata-only, such as v1.4.5, can synchronize watch progress and playlists; if you restore one of them, turn off its synchronization settings before you start Jellyfin. Then start Jellyfin again. Do not reset user history or playlists as part of a rollback.
+Before updating, back up the plugin folder and configuration and keep a copy of the current release’s `jellyfin-plugin-mediatheka.zip`. To roll back, stop Jellyfin, restore the previous plugin folder and configuration, then start Jellyfin again.
 
 ## Privacy and network connections
 
