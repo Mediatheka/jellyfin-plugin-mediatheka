@@ -1,0 +1,94 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.package.outputs.tag }}
+      checksum: ${{ steps.package.outputs.checksum }}
+      catalog: ${{ steps.package.outputs.catalog }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.400
+      - name: Test release metadata and saved settings
+        run: |
+          python3 scripts/test-release.py
+          dotnet run --file scripts/test-configuration.cs -c Release
+      - name: Package the exact checkout
+        id: package
+        run: |
+          tag="v$(date -u +%Y.%m.%d).$GITHUB_RUN_NUMBER"
+          python3 scripts/release.py "$tag" "$GITHUB_SHA" artifacts
+          cd artifacts
+          {
+            echo "tag=$tag"
+            echo "checksum=$(sha256sum jellyfin-plugin-mediatheka.zip | cut -d' ' -f1)"
+            echo "catalog=$(sha256sum manifest.json | cut -d' ' -f1)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: plugin
+          path: artifacts/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.repository == 'Mediatheka/jellyfin-plugin-mediatheka' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: jellyfin-catalog
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: plugin
+      - name: Publish and verify the downloadable package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
+          CATALOG: ${{ needs.build.outputs.catalog }}
+        run: |
+          set -euo pipefail
+          [[ $TAG =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[1-9][0-9]*$ ]]
+          [[ $CHECKSUM =~ ^[a-f0-9]{64}$ && $CATALOG =~ ^[a-f0-9]{64}$ ]]
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          asset=jellyfin-plugin-mediatheka.zip
+          echo "$CHECKSUM  $asset" | sha256sum --check
+          echo "$CATALOG  manifest.json" | sha256sum --check
+          url="https://github.com/$GH_REPO/releases/download/$TAG/$asset"
+          test "$(jq -er '.[0].versions[0].sourceUrl' manifest.json)" = "$url"
+          test "$(jq -er '.[0].versions[0].checksum' manifest.json)" = "$(md5sum "$asset" | cut -d' ' -f1)"
+          gh release create "$TAG" "$asset" manifest.json --target "$GITHUB_SHA" --title "Mediatheka for Jellyfin $TAG" --generate-notes
+          curl --retry 5 --retry-all-errors -fsSL "$url" -o delivered.zip
+          echo "$CHECKSUM  delivered.zip" | sha256sum --check
+          git_api="repos/$GH_REPO/git"
+          ref=heads/jellyfin-catalog
+          parent=$(gh api "$git_api/matching-refs/$ref" --jq '.[] | select(.ref == "refs/heads/jellyfin-catalog") | .object.sha')
+          tree=$(jq -n --rawfile data manifest.json '{tree:[{path:"manifest.json",mode:"100644",type:"blob",content:$data}]}' |
+            gh api "$git_api/trees" --input - --jq .sha)
+          commit=$(jq -n --arg tree "$tree" --arg parent "$parent" --arg tag "$TAG" \
+            '{tree:$tree,message:("publish catalog for " + $tag),parents:([$parent] | map(select(length>0)))}' |
+            gh api "$git_api/commits" --input - --jq .sha)
+          if [[ -z $parent ]]; then
+            gh api "$git_api/refs" -f ref="refs/$ref" -f sha="$commit" --silent
+          else
+            gh api -X PATCH "$git_api/refs/$ref" -f sha="$commit" -F force=false --silent
+          fi

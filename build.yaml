@@ -1,0 +1,17 @@
+---
+name: "Mediatheka"
+guid: "60b0b958-e53f-443d-b4dc-43c950bc75de"
+imageUrl: https://raw.githubusercontent.com/Mediatheka/jellyfin-plugin-mediatheka/main/images/logo.png
+version: "1.6.0.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Metadata and artwork for your Mediatheka library"
+description: >
+  Shows the channels and videos of your Mediatheka server as shows and
+  episodes in Jellyfin, with titles, descriptions, tags and artwork.
+category: "Metadata"
+owner: "Mediatheka"
+artifacts:
+- "Jellyfin.Plugin.YouTubeArchivar.dll"
+changelog: >
+  Metadata and authenticated artwork only; no progress or playlist synchronization

@@ -1,0 +1,12 @@
+[
+    {
+        "category": "Metadata",
+        "guid": "60b0b958-e53f-443d-b4dc-43c950bc75de",
+        "name": "Mediatheka",
+        "description": "Shows the channels and videos of your Mediatheka server as shows and episodes in Jellyfin, with titles, descriptions, tags and artwork.",
+        "owner": "Mediatheka",
+        "overview": "Metadata and artwork for your Mediatheka library",
+        "imageUrl": "https://raw.githubusercontent.com/Mediatheka/jellyfin-plugin-mediatheka/main/images/logo.png",
+        "versions": []
+    }
+]

@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+.idea/
+artifacts
+nuget.config
+__pycache__/
