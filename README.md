@@ -14,7 +14,9 @@ Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels beco
 
 In Jellyfin, open Dashboard → Plugins → Repositories and add this repository URL:
 
-`https://raw.githubusercontent.com/Mediatheka/jellyfin-plugin-mediatheka/jellyfin-catalog/manifest.json`
+`https://github.com/Mediatheka/jellyfin-plugin-mediatheka/releases/latest/download/manifest.json`
+
+If you used the old branch URL, replace it with the URL above. Keep only one Mediatheka repository enabled.
 
 Install Mediatheka from the catalog and restart Jellyfin when it asks you to. If the download fails, retry later.
 
@@ -73,11 +75,11 @@ Every successful push build on `main` publishes a GitHub prerelease tagged `vYYY
 2. Review the version, commit and checksums in the linked issue. Only the maintainer’s 👍 on the bot’s candidate comment approves the release.
 3. Run the same workflow with the edge tag and issue number. It verifies approval, reuses the ZIP byte for byte and updates the manifest download URL. Stable tags use the Berlin approval date, starting at `vYYYY.MM.DD` with `.1`, `.2` and so on for additional releases that day.
 
-### Publish the catalog
+### Verify the stable catalog
 
-After stable promotion succeeds, download its ZIP and manifest. Check both SHA-256 values against the run summary and verify that the manifest points to the new ZIP, uses its MD5 checksum and has a higher Jellyfin version than the current catalog. Check the release tag against the tested commit.
+GitHub serves the latest stable release’s `manifest.json` at the repository URL above. After promotion, verify that Jellyfin lists the approved version and that the manifest and ZIP match the workflow checksums.
 
-From a local checkout of `jellyfin-catalog`, replace only `manifest.json` with that verified file. Sign the commit with `git commit -S` and push it to `jellyfin-catalog`. Verify that GitHub shows a valid signature and the public catalog URL serves the same bytes. Keep the signing key local.
+For testing, use the direct link to `manifest.json` on a specific edge prerelease. This pins the catalog to that build. Switch back to the stable URL after testing. Changing the URL alone does not downgrade an installed plugin.
 
 ## Licence and attribution
 
