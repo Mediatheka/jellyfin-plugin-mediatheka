@@ -2,7 +2,7 @@
 
 <img src="images/mediatheka.svg" width="64" height="64" alt="">
 
-Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels become shows, videos become episodes, and publication years become seasons. The plugin only reads metadata and artwork. It never changes watch history, playlists or anything on the server.
+Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels become shows, videos become episodes, and publication years become seasons. After a full library scan, the plugin corrects season numbers that Jellyfin inferred from video IDs and lets Jellyfin rebuild the affected season links. It leaves files, watch history, playlists and the Mediatheka server unchanged.
 
 ## Requirements
 
@@ -58,15 +58,24 @@ The plugin targets .NET 10 (`net10.0`) and Jellyfin 12.4.0; CI uses the .NET SDK
 
 ```
 python3 scripts/test-release.py
+python3 scripts/test-promotion.py
 dotnet build Mediatheka.sln -c Release
 dotnet run --file scripts/test-configuration.cs -c Release
 ```
 
-GitHub Actions runs the checks on pull requests and pushes to `main`. To publish a tested revision, run **Release** on `main`. Each release uses a UTC tag `vYYYY.MM.DD.N` and Jellyfin version `1.6.Q.R`, where `Q` and `R` are the quotient and remainder of workflow run number `N` divided by 65535. The release workflow verifies both downloads and records their SHA-256 checksums in its summary.
+To exercise real library scans, run `python3 scripts/test-seasons.py /path/to/jellyfin.dll` with the Jellyfin 12.4 server assembly and FFmpeg on the path. This starts a temporary local server, serves synthetic metadata and checks the archive and a separate library across two scans.
+
+### Edge and stable releases
+
+Every successful push build on `main` publishes a GitHub prerelease tagged `vYYYY.MM.DD-edge.RUN_ID`. Pull requests only build and test. Jellyfin version `1.6.Q.R` uses the quotient and remainder of the Edge workflow run number divided by 65535. Edge leaves the stable catalog unchanged.
+
+1. Run **Request release approval or promote** on `main` with the tested edge tag and a blank issue number.
+2. Review the version, commit and checksums in the linked issue. Only the maintainer’s 👍 on the bot’s candidate comment approves the release.
+3. Run the same workflow with the edge tag and issue number. It verifies approval, reuses the ZIP byte for byte and updates the manifest download URL. Stable tags use the Berlin approval date, starting at `vYYYY.MM.DD` with `.1`, `.2` and so on for additional releases that day.
 
 ### Publish the catalog
 
-After **Release** succeeds, download its ZIP and manifest. Check both SHA-256 values against the run summary and verify that the manifest points to the new ZIP, uses its MD5 checksum and has a higher Jellyfin version than the current catalog. Check the release tag against the tested commit.
+After stable promotion succeeds, download its ZIP and manifest. Check both SHA-256 values against the run summary and verify that the manifest points to the new ZIP, uses its MD5 checksum and has a higher Jellyfin version than the current catalog. Check the release tag against the tested commit.
 
 From a local checkout of `jellyfin-catalog`, replace only `manifest.json` with that verified file. Sign the commit with `git commit -S` and push it to `jellyfin-catalog`. Verify that GitHub shows a valid signature and the public catalog URL serves the same bytes. Keep the signing key local.
 

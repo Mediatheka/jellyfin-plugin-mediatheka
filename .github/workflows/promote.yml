@@ -1,0 +1,35 @@
+name: Request release approval or promote
+on:
+  workflow_dispatch:
+    inputs:
+      edge:
+        description: Verified edge tag
+        type: string
+        required: true
+      issue:
+        description: Leave blank to request approval, or enter the approved issue number to promote
+        type: string
+        required: false
+
+permissions: {}
+concurrency: jellyfin-stable
+
+jobs:
+  release:
+    if: github.repository == 'Mediatheka/jellyfin-plugin-mediatheka' && github.ref == 'refs/heads/main' && github.actor_id == '6586185' && github.triggering_actor == github.actor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the edge and request or check approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDGE: ${{ inputs.edge }}
+          ISSUE: ${{ inputs.issue }}
+        run: python3 scripts/promotion.py
