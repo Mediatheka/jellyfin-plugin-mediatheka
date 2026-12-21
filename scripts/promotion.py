@@ -67,12 +67,16 @@ def summary(text):
 		print(text, file=output)
 
 
+def require_edge_run(run):
+	require(run["workflow_id"] == 454168799 and run["event"] == "push" and run["head_branch"] == "main"
+		and run["conclusion"] == "success" and run["head_repository"]["full_name"] == REPO, "Ineligible build")
+
+
 def promote(edge, issue, directory):
 	match = re.fullmatch(r"v\d{4}\.\d{2}\.\d{2}-edge\.([1-9]\d*)", edge)
 	require(match and (not issue or re.fullmatch("[1-9][0-9]*", issue)), "Invalid candidate")
 	run = api(f"actions/runs/{match[1]}")
-	require(run["workflow_id"] == 454168799 and run["event"] == "push" and run["head_branch"] == "main"
-		and run["conclusion"] == "success" and run["head_repository"]["full_name"] == REPO, "Ineligible build")
+	require_edge_run(run)
 	sha = run["head_sha"]
 	release = api(f"releases/tags/{edge}")
 	require(release["prerelease"] and not release["draft"] and release["author"]["id"] == BOT

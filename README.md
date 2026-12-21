@@ -12,11 +12,14 @@ Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels beco
 
 ## Install
 
-In Jellyfin, open Dashboard → Plugins → Repositories and add this repository URL:
+In **Dashboard → Plugins → Repositories**, add **Mediatheka Stable** for approved releases. To test new builds, also add **Mediatheka Edge**. Replace any previous Mediatheka repository entries.
 
-`https://github.com/Mediatheka/jellyfin-plugin-mediatheka/releases/latest/download/manifest.json`
+| Name | Repository URL |
+| --- | --- |
+| Mediatheka Stable | `https://mediatheka.eu/jellyfin-plugin-mediatheka/stable/manifest.json` |
+| Mediatheka Edge | `https://mediatheka.eu/jellyfin-plugin-mediatheka/edge/manifest.json` |
 
-If you used the old branch URL, replace it with the URL above. Keep only one Mediatheka repository enabled.
+Jellyfin combines versions from enabled repositories. With Edge enabled, automatic updates can install prereleases. Disable Edge to return to stable updates. Jellyfin keeps the installed version until a newer one is available.
 
 Install Mediatheka from the catalog and restart Jellyfin when it asks you to. If the download fails, retry later.
 
@@ -60,6 +63,7 @@ The plugin targets .NET 10 (`net10.0`) and Jellyfin 12.4.0; CI uses the .NET SDK
 
 ```
 python3 scripts/test-release.py
+python3 scripts/test-feeds.py
 python3 scripts/test-promotion.py
 dotnet build Mediatheka.sln -c Release
 dotnet run --file scripts/test-configuration.cs -c Release
@@ -76,11 +80,11 @@ Every successful push build on `main` publishes a GitHub prerelease tagged `vYYY
 2. Review the version, commit and checksums in the linked issue. Only the maintainer’s 👍 on the bot’s candidate comment approves the release.
 3. Run the same workflow with the edge tag and issue number. It verifies approval, reuses the ZIP byte for byte and updates the manifest download URL. Stable tags use the Berlin approval date, starting at `vYYYY.MM.DD` with `.1`, `.2` and so on for additional releases that day.
 
-### Verify the stable catalog
+### Repository updates
 
-GitHub serves the latest stable release’s `manifest.json` at the repository URL above. After promotion, verify that Jellyfin lists the approved version and that the manifest and ZIP match the workflow checksums.
+After a successful edge build or stable promotion, **Jellyfin repositories** verifies the release downloads and publishes both manifests together on GitHub Pages. The plugin ZIPs stay on GitHub Releases. Run the workflow manually on `main` to restore the feeds without creating another release.
 
-For testing, use the direct link to `manifest.json` on a specific edge prerelease. This pins the catalog to that build. Switch back to the stable URL after testing. Changing the URL alone does not downgrade an installed plugin.
+To test a specific build, disable both feeds and use the direct link to that release’s `manifest.json`.
 
 ## Licence and attribution
 
