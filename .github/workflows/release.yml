@@ -26,6 +26,7 @@ jobs:
         run: |
           python3 scripts/test-release.py
           dotnet run --file scripts/test-configuration.cs -c Release
+          dotnet run --file scripts/test-season-repair.cs -c Release
           python3 scripts/test-promotion.py
       - name: Package the exact checkout
         id: package

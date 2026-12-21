@@ -2,7 +2,7 @@
 
 <img src="images/mediatheka.svg" width="64" height="64" alt="">
 
-Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels become shows, videos become episodes, and publication years become seasons. After a full library scan, the plugin corrects season numbers that Jellyfin inferred from video IDs and lets Jellyfin rebuild the affected season links. It leaves files, watch history, playlists and the Mediatheka server unchanged.
+Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels become shows, videos become episodes, and publication years become seasons. After a full library scan, the plugin checks each channel episode’s publication year and season link. It corrects wrong season numbers and asks Jellyfin to rebuild links and show hidden seasons that contain videos. This also covers episodes indexed by YouTube Archivar. It leaves files, watch history, playlists and the Mediatheka server unchanged.
 
 ## Requirements
 
@@ -63,6 +63,7 @@ python3 scripts/test-release.py
 python3 scripts/test-promotion.py
 dotnet build Mediatheka.sln -c Release
 dotnet run --file scripts/test-configuration.cs -c Release
+dotnet run --file scripts/test-season-repair.cs -c Release
 ```
 
 To exercise real library scans, run `python3 scripts/test-seasons.py /path/to/jellyfin.dll` with the Jellyfin 12.4 server assembly and FFmpeg on the path. This starts a temporary local server, serves synthetic metadata and checks the archive and a separate library across two scans.

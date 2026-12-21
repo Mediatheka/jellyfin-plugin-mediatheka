@@ -54,7 +54,9 @@ def check(root, port, metadata_port, server):
 	password = secrets.token_hex()
 	api("Startup/User", dict(Name="test", Password=password))
 	api("Startup/Complete", {})
-	token = api("Users/AuthenticateByName", dict(Username="test", Pw=password))["AccessToken"]
+	login = api("Users/AuthenticateByName", dict(Username="test", Pw=password))
+	token = login["AccessToken"]
+	user_id = login["User"]["Id"]
 	auth += f', Token="{token}"'
 	api("Plugins/60b0b958-e53f-443d-b4dc-43c950bc75de/Configuration",
 		dict(CollectionTitle="Archive", ServerUrl=f"http://127.0.0.1:{metadata_port}",
@@ -66,11 +68,15 @@ def check(root, port, metadata_port, server):
 		api("Library/VirtualFolders?" + params, dict(LibraryOptions=dict(TypeOptions=options, EnableRealtimeMonitor=False)))
 
 	def scan():
+		def library_task():
+			return next(t for t in api("ScheduledTasks") if t["Key"] == "RefreshLibrary")
+
+		previous = library_task().get("LastExecutionResult")
 		api("Library/Refresh", {})
 		for _ in range(90):
 			time.sleep(1)
-			task = next(t for t in api("ScheduledTasks") if t["Key"] == "RefreshLibrary")
-			if task["State"] == "Idle":
+			task = library_task()
+			if task["State"] == "Idle" and task.get("LastExecutionResult") != previous:
 				assert task["LastExecutionResult"]["Status"] == "Completed"
 				break
 		else:
@@ -86,13 +92,26 @@ def check(root, port, metadata_port, server):
 		seasons = [s for s in items if s["Type"] == "Season" and s["SeriesId"] == owned[0]["SeriesId"]]
 		assert [s["IndexNumber"] for s in seasons] == [2021]
 		assert all(e["SeasonId"] == seasons[0]["Id"] for e in owned)
+		# The channel page filters out seasons marked missing, even with real episodes.
+		series = owned[0]["SeriesId"]
+		visible = api(f"Shows/{series}/Seasons?userId={user_id}")["Items"]
+		assert [s["Id"] for s in visible] == [seasons[0]["Id"]]
 		return {e["Id"]: e["UserData"]["Played"] for e in owned}
 
 	before = scan()
 	first = next(iter(before))
 	api("UserPlayedItems/" + first, {})
 	before[first] = True
+	# Existing libraries retain the original provider name across plugin upgrades.
+	item = api("Items/" + first)
+	item.pop("Trickplay", None)
+	legacy = {"YouTube Archivar": item["ProviderIds"]["Mediatheka"]}
+	item["ProviderIds"] = legacy
+	item["ParentIndexNumber"] = 4
+	api("Items/" + first, item)
+	assert api("Items/" + first)["ParentIndexNumber"] == 4
 	assert scan() == before
+	assert api("Items/" + first)["ProviderIds"] == legacy
 	print("Channel season checks passed")
 
 

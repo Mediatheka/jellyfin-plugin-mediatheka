@@ -24,6 +24,13 @@ namespace Jellyfin.Plugin.Mediatheka
             _fileSystem = fileSystem;
         }
 
+        internal enum Repair
+        {
+            None,
+            RefreshSeries,
+            RelinkEpisode
+        }
+
         /// <inheritdoc />
         public async Task Run(IProgress<double> progress, CancellationToken cancellationToken)
         {
@@ -42,15 +49,21 @@ namespace Jellyfin.Plugin.Mediatheka
                     continue;
                 }
 
-                var episodes = library.GetItemList(new InternalItemsQuery
+                var items = library.GetItemList(new InternalItemsQuery
                 {
                     ParentId = folder.Id,
                     Recursive = true,
-                    IncludeItemTypes = new[] { BaseItemKind.Episode },
-                    IsVirtualItem = false
+                    IncludeItemTypes = new[] { BaseItemKind.Episode, BaseItemKind.Season }
                 });
 
-                foreach (var group in episodes.OfType<Episode>().Where(NeedsCorrection).GroupBy(e => e.SeriesId))
+                var seasons = items.OfType<Season>().ToDictionary(s => s.Id);
+                var repairs = items.OfType<Episode>().Select(episode =>
+                {
+                    seasons.TryGetValue(episode.SeasonId, out var season);
+                    return (Episode: episode, Action: GetRepair(episode, season));
+                });
+
+                foreach (var group in repairs.Where(r => r.Action != Repair.None).GroupBy(r => r.Episode.SeriesId))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (library.GetItemById(group.Key) is not Series series)
@@ -58,8 +71,13 @@ namespace Jellyfin.Plugin.Mediatheka
                         continue;
                     }
 
-                    foreach (var episode in group)
+                    foreach (var (episode, action) in group)
                     {
+                        if (action != Repair.RelinkEpisode)
+                        {
+                            continue;
+                        }
+
                         episode.ParentIndexNumber = episode.PremiereDate!.Value.Year;
                         // Jellyfin checks for empty seasons before assigning the new season ID.
                         episode.SeasonId = Guid.Empty;
@@ -79,10 +97,27 @@ namespace Jellyfin.Plugin.Mediatheka
             progress.Report(100);
         }
 
-        private static bool NeedsCorrection(Episode episode) =>
-            episode.PremiereDate is DateTime published && published != default
-            && (episode.ParentIndexNumber != published.Year || episode.SeasonId == Guid.Empty)
-            && episode.ProviderIds.TryGetValue(Constants.ProviderName, out var id)
+        internal static Repair GetRepair(Episode episode, Season? season)
+        {
+            if (episode.IsVirtualItem || episode.PremiereDate is not DateTime published || published == default
+                || !IsChannelVideo(episode))
+            {
+                return Repair.None;
+            }
+
+            // Editing the year in Jellyfin can leave the original season link in place.
+            if (episode.ParentIndexNumber != published.Year || season == null
+                || season.SeriesId != episode.SeriesId || season.IndexNumber != published.Year)
+            {
+                return Repair.RelinkEpisode;
+            }
+
+            return season.IsVirtualItem ? Repair.RefreshSeries : Repair.None;
+        }
+
+        private static bool IsChannelVideo(Episode episode) =>
+            (episode.ProviderIds.TryGetValue(Constants.ProviderName, out var id)
+                || episode.ProviderIds.TryGetValue("YouTube Archivar", out id))
             && id is { Length: 11 }
             && Path.GetFileName(Path.GetDirectoryName(episode.Path)) is { Length: 24 } channel
             && channel.StartsWith("UC", StringComparison.Ordinal)
