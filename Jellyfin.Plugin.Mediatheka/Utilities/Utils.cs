@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Linq;
 using MediaBrowser.Controller.Entities;
 
@@ -98,6 +99,23 @@ namespace Jellyfin.Plugin.Mediatheka.Utilities
 
             var item = Plugin.Instance.LibraryManager.FindByPath(path, isFolder);
             return item != null && IsArchiveItem(item);
+        }
+
+        /// <summary>Checks whether a folder is named after a YouTube channel ID.</summary>
+        /// <param name="path">Folder path.</param>
+        /// <returns>Whether the folder name has the form of a channel ID.</returns>
+        public static bool IsChannelFolder(string? path)
+        {
+            return Path.GetFileName(path) is { Length: 24 } name && name.StartsWith("UC", StringComparison.Ordinal);
+        }
+
+        /// <summary>Checks whether a file is an archived video named after its YouTube video ID.</summary>
+        /// <param name="path">File path.</param>
+        /// <returns>Whether the file name has the form of a video ID with the archive's extension.</returns>
+        public static bool IsVideoFile(string path)
+        {
+            return Path.GetFileNameWithoutExtension(path).Length == 11
+                && string.Equals(Path.GetExtension(path), ".mp4", StringComparison.OrdinalIgnoreCase);
         }
 
         private static char DetectDirectorySeparator(string path)

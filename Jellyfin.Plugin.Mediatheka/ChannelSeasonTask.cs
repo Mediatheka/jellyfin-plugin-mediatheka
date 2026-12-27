@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.Mediatheka.Utilities;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
@@ -119,8 +120,7 @@ namespace Jellyfin.Plugin.Mediatheka
             (episode.ProviderIds.TryGetValue(Constants.ProviderName, out var id)
                 || episode.ProviderIds.TryGetValue("YouTube Archivar", out id))
             && id is { Length: 11 }
-            && Path.GetFileName(Path.GetDirectoryName(episode.Path)) is { Length: 24 } channel
-            && channel.StartsWith("UC", StringComparison.Ordinal)
+            && Utils.IsChannelFolder(Path.GetDirectoryName(episode.Path))
             && string.Equals(id, Path.GetFileNameWithoutExtension(episode.Path), StringComparison.Ordinal);
     }
 }

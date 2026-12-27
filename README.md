@@ -2,7 +2,7 @@
 
 <img src="images/mediatheka.svg" width="64" height="64" alt="">
 
-Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels become shows, videos become episodes, and publication years become seasons. After a full library scan, the plugin checks each channel episode’s publication year and season link. It corrects wrong season numbers and asks Jellyfin to rebuild links and show hidden seasons that contain videos. This also covers episodes indexed by YouTube Archivar. It leaves files, watch history, playlists and the Mediatheka server unchanged.
+Mediatheka for Jellyfin shows your Mediatheka library in Jellyfin: channels become shows, videos become episodes, and publication years become seasons. Each video stays its own episode, even when a channel or video ID looks like an episode number to Jellyfin. After a full library scan, the plugin checks each channel episode’s publication year and season link. It corrects wrong season numbers and asks Jellyfin to rebuild links and show hidden seasons that contain videos. This also covers episodes indexed by YouTube Archivar. It leaves files, watch history, playlists and the Mediatheka server unchanged.
 
 ## Requirements
 
